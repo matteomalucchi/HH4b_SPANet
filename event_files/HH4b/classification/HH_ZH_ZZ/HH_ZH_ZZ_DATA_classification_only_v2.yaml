@@ -8,10 +8,10 @@ INPUTS:
   SEQUENTIAL:
     Jet:
       # MASK: normalize
-      eta: normalize
-      mass: log_normalize
-      phi: normalize
       pt: log_normalize
+      eta: normalize
+      phi: normalize
+      mass: log_normalize
 
 
   # ---------------------------------------------------------------------

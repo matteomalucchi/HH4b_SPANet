@@ -8,14 +8,14 @@ INPUTS:
   SEQUENTIAL:
     JetHiggs:
       pt: log_normalize
-      mass: log_normalize
       eta: normalize
       phi: normalize
+      mass: log_normalize
     JetVBF:
       pt: log_normalize
-      mass: log_normalize
       eta: normalize
       phi: normalize
+      mass: log_normalize
 
   # ---------------------------------------------------------------------
   # REQUIRED - GLOBAL - inputs which will have a single vector per event.
