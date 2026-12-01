@@ -1,6 +1,26 @@
 KEEP_TOGETHER_COLLECTIONS = ["add_jet1pt"]
 
 jet_collections_dict = {
+    "JET_GOOD_COLLECTIONS_X_PAIRING": [
+        {
+            "JetGoodPtFlatten": {
+                "saved_name": "Jet",
+                "max_num_jets": 5,
+                "resonances": ["h1", "h2"],
+                "prov_key": "provenance",
+                "min_num_jets": 4,
+            },
+        },
+        {
+            "JetGood": {
+                "saved_name": "Jet",
+                "max_num_jets": 5,
+                "resonances": ["h1", "h2"],
+                "prov_key": "provenance",
+                "min_num_jets": 4,
+            },
+        },
+    ],
     "JET_GOOD_COLLECTIONS_HIGGS_PAIRING": [
         {
             "JetGoodProvHiggsPtFlattenPadded": {
@@ -90,6 +110,24 @@ jet_collections_dict = {
         },
         {
             "JetTotalSPANetSeparateProvHiggsVBFPadded": {
+                "saved_name": "Jet",
+                "max_num_jets": 9,
+                "resonances": ["h1", "h2", "vbf"],
+                "prov_key": "provenance",
+            },
+        },
+    ],
+    "JET_COLLECTIONS_MERGED_COLL": [
+        {
+            "JetTotalSPANetPtFlattenPadded": {
+                "saved_name": "Jet",
+                "max_num_jets": 9,
+                "resonances": ["h1", "h2", "vbf"],
+                "prov_key": "provenance",
+            },
+        },
+        {
+            "JetTotalSPANetPadded": {
                 "saved_name": "Jet",
                 "max_num_jets": 9,
                 "resonances": ["h1", "h2", "vbf"],

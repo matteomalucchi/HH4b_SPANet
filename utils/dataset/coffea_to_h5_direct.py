@@ -544,6 +544,38 @@ def get_parquet_save_directory(input_parquet):
     return col_dir
 
 
+def get_partial_columns(dset):
+    """{column: number of files without it} for the columns of a pyarrow parquet
+    dataset which are not in all its files. pyarrow reads all the files with the
+    schema of one of them, so such a column would be filled with nulls (NaN/0 in
+    the h5) in the files without it."""
+    files_columns = [set(f.physical_schema.names) for f in dset.get_fragments()]
+    all_columns = set().union(*files_columns)
+    return {
+        c: sum(c not in cols for cols in files_columns)
+        for c in all_columns
+        if any(c not in cols for cols in files_columns)
+    }
+
+
+def check_columns_in_all_files(names, partial_columns, where):
+    """Raise an error if a requested column (or a column of a requested
+    collection, `<name>_*`) is not in all the parquet files."""
+    bad = {
+        c: n
+        for c, n in partial_columns.items()
+        if any(c == name or c.startswith(f"{name}_") for name in names)
+    }
+    if bad:
+        raise ValueError(
+            f"\n\nERROR: the requested columns below are not in all the parquet files of {where}:\n"
+            + "\n".join(f"    {c}: missing in {n} files" for c, n in sorted(bad.items()))
+            + "\nThey would be saved as NaN/0 in the h5. The parquet directory probably mixes "
+            "the files of different PocketCoffea runs (e.g. same `save_chunk`): keep only "
+            "the files of the run of the coffea file.\n"
+        )
+
+
 def get_datasets_and_categories(accumulator):
     """Return the datasets and categories stored in the coffea accumulator (from the cutflow)."""
     cutflow = accumulator.get("cutflow", {})
@@ -637,6 +669,11 @@ def coffea_to_h5(
         print("Loading only datasets:", sorted(datasets))
         print("Loading only categories:", sorted(categories))
         cols = load_cols_parquet(rootdir, datasets, categories)
+        # every dataset of the coffea file has to be found in the parquet directory
+        if datasets - set(cols):
+            raise ValueError(
+                f"No parquet files found in {rootdir} for the datasets: {sorted(datasets - set(cols))}"
+            )
 
     has_data = any(is_data_dataset(skey) for skey in cols)
     if has_data:
@@ -776,8 +813,11 @@ def coffea_to_h5(
                         variation = "nominal"
                         payload = cols[skey][dataset][region][variation]
 
+                    # columns not in every parquet file: {column: number of files without it}
+                    partial_columns = {}
                     # if pyarrow dataset, convert to table to obtain the arrays
                     if type(payload) == pyarrow._dataset.FileSystemDataset:
+                        partial_columns = get_partial_columns(payload)
                         payload = payload.to_table()
                         payload_columns = payload.schema.names
                         payload = {
@@ -791,6 +831,20 @@ def coffea_to_h5(
                         payload_columns = [
                             c for c in payload_columns if not is_mc_only_column(c)
                         ]
+
+                    # the requested jet collections and the weight have to be in all the files
+                    check_columns_in_all_files(
+                        [weight_name] + list(jet_coll_group),
+                        partial_columns,
+                        f"{skey} {dataset} {region}",
+                    )
+
+                    # crash if no event is loaded (no parquet files, no columns, empty files, ...)
+                    if weight_name not in payload or len(payload[weight_name]) == 0:
+                        raise ValueError(
+                            f"No events loaded for {skey} {dataset} {region} (no parquet "
+                            f"files, no '{weight_name}' column or empty files)"
+                        )
 
                     w = payload[weight_name]
                     N = len(w)
@@ -1048,6 +1102,11 @@ def coffea_to_h5(
                                         "global_collections_dict / global_regroup_dict"
                                     )
                                 written_globals.add((glob_coll, glob_var))
+
+                            if is_global:
+                                check_columns_in_all_files(
+                                    [name], partial_columns, f"{skey} {dataset} {region}"
+                                )
 
                             if is_jet or is_global:
                                 print(
