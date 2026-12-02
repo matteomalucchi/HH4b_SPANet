@@ -41,20 +41,31 @@ spanet_dict = {
     f"{spanet_dir_nestor}vbf/predictions_allKlambda_HiggsPairing.h5": {
         "file": f"{spanet_dir_nestor}vbf/predictions_allKlambda_HiggsPairing.h5",
         "true": "true_allklambda_HiggsPairing",
-        "label": "SPANet - ggF/VBF - HiggsPairing - 2022postEE",
+        "label": "Higgs Pairing - ggF/VBF - 2022postEE - 5 jets",
         "color": "orange",
         "higgs": True,
     },
-    "hh4b_pairing_vbf_ggf_all_Klambda_HiggsPairing_2024": {
-        "file": "/eos/user/m/mmalucch/spanet_infos/spanet_outputs/out_spanet_outputs/out_hh4b_pairing_vbf_ggf_all_Klambda_HiggsPairing_2024/out_seed_trainings_100/version_0/predict_ggF4kl_TotVBF_ggF4kl_TotVBF_NormWeights_AllKlambda_VBFggF_HIggsPairing_JetGoodProvHiggsPadded_test.h5",
-        "true": "9jets_all_Klambda_HiggsPairing_2024",
-        "label": "SPANet - ggF/VBF - HiggsPairing - 2024",
-        "color": "blue",
+    # "hh4b_pairing_vbf_ggf_all_Klambda_HiggsPairing_2024": {
+    #     "file": "/eos/user/m/mmalucch/spanet_infos/spanet_outputs/out_spanet_outputs/out_hh4b_pairing_vbf_ggf_all_Klambda_HiggsPairing_2024/out_seed_trainings_100/version_0/predict_ggF4kl_TotVBF_ggF4kl_TotVBF_NormWeights_AllKlambda_VBFggF_HIggsPairing_JetGoodProvHiggsPadded_test.h5",
+    #     "true": "9jets_all_Klambda_HiggsPairing_2024",
+    #     "label": "SPANet - ggF/VBF - HiggsPairing - 2024",
+    #     "color": "blue",
+    #     "higgs": True,
+    #     "vbf": False,
+    #     "jet_coll_higgs": "Jet",
+    #     "offset_jet_idx_higgs": 0,
+    #     "resonances": "OLD_RESONANCES",
+    # },
+    "hh4b_pairing_vbf_ggf_all_Klambda_HiggsPairing_2024_Zsamples_5jets_parking_presel": {
+        "file": "/eos/user/m/mmalucch/php-plots/HH4b/SPANet_studies/training_outputs/2026-10-02_out_hh4b_pairing_vbf_ggf_all_Klambda_HiggsPairing_2024_Zsamples_5jets_parking_presel/out_seed_trainings_100/version_0/predict_HiggsPairing_ggF_VBF_ZZ_ZH_ggZHJetGood_test.h5",
+        "true": "9jets_all_Klambda_HiggsPairing_2024_Zsamples_5jets_parking_presel",
+        "label": "X Pairing - ggF/VBF/ZZ/ZH - 2024 - 5 jets",
+        "color": "red",
         "higgs": True,
         "vbf": False,
         "jet_coll_higgs": "Jet",
         "offset_jet_idx_higgs": 0,
-        "resonances": "OLD_RESONANCES",
+        "resonances": "DEFAULT_RESONANCES",
     },
     # --- VBF/ggF pairing ---
     "hh4b_pairing_vbf_ggf_pairing_allKalmbda": {
@@ -78,6 +89,7 @@ spanet_dict = {
         "color": "dodgerblue",
         "vbf": True,
     },
+    
     ##################################
     ## Separate JetHiggs and JetVBF ##
     ##################################
@@ -92,6 +104,20 @@ spanet_dict = {
         "n_higgs_jets": 0,
         "offset_jet_idx_higgs": 0,
         "offset_jet_idx_vbf": -4,
+        "resonances": "DEFAULT_RESONANCES",
+    },
+    
+    # DATA
+    "hh4b_pairing_vbf_ggf_all_Klambda_HiggsPairing_2024_Zsamples_5jets_parking_presel_DATA": {
+        "file": "/eos/user/m/mmalucch/php-plots/HH4b/SPANet_studies/training_outputs/2026-10-02_out_hh4b_pairing_vbf_ggf_all_Klambda_HiggsPairing_2024_Zsamples_5jets_parking_presel/out_seed_trainings_100/version_0/predict_DATA_HiggsPairing_DATAJetGood_train.h5",
+        "true": "9jets_all_Klambda_HiggsPairing_2024_Zsamples_5jets_parking_presel_DATA",
+        "label": "X Pairing - ggF/VBF/ZZ/ZH - 2024 - 5 jets - DATA",
+        "color": "red",
+        "higgs": True,
+        "vbf": False,
+        "data": True,
+        "jet_coll_higgs": "Jet",
+        "offset_jet_idx_higgs": 0,
         "resonances": "DEFAULT_RESONANCES",
     },
 }
@@ -138,5 +164,22 @@ true_dict = {
         "jet_coll_higgs": "JetHiggs",
         "jet_coll_vbf": "JetVBF",
         "n_higgs_jets": 0,
+    },
+    "9jets_all_Klambda_HiggsPairing_2024_Zsamples_5jets_parking_presel": {
+        "name": "/eos/user/m/mmalucch/spanet_infos/spanet_inputs/vbf/11_05_01_out_ggf_vbf_zz_zh_spanet_input_AllKlambda_HiggsPairing_2024_parking_presel/HiggsPairing_ggF_VBF_ZZ_ZH_ggZHJetGood_test.h5",
+        "klambda": "postEE",
+        "jet_coll_higgs": "Jet",
+        "higgs": True,
+        "vbf": False,
+        "resonances": "DEFAULT_RESONANCES",
+    },
+    # DATA
+    "9jets_all_Klambda_HiggsPairing_2024_Zsamples_5jets_parking_presel_DATA": {
+        "name": "/eos/user/m/mmalucch/spanet_infos/spanet_inputs/vbf/11_05_01_out_ggf_vbf_zz_zh_spanet_input_AllKlambda_HiggsPairing_2024_parking_presel/HiggsPairing_DATAJetGood_train.h5",
+        "klambda": "postEE",
+        "jet_coll_higgs": "Jet",
+        "higgs": True,
+        "vbf": False,
+        "resonances": "DEFAULT_RESONANCES",
     },
 }

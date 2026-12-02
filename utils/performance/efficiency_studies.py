@@ -158,18 +158,18 @@ def kl_one_index(kl_values):
     return int(matches[0]) + 1 if len(matches) else None
 
 
-def is_data(key, entry):
-    """A prediction on data: 'data' in its key, or a 'data' flag in its entry."""
-    return "data" in key or bool(entry.get("data", False))
+def is_data(entry):
+    """A prediction on data: flagged with 'data': True in its entry."""
+    return bool(entry.get("data", False))
 
 
 if args.data:
     # remove non data samples
     run2_dataset = run2_dataset_DATA
-    spanet_dict = {k: v for k, v in spanet_dict.items() if is_data(k, v)}
+    spanet_dict = {k: v for k, v in spanet_dict.items() if is_data(v)}
 else:
     run2_dataset = run2_dataset_MC
-    spanet_dict = {k: v for k, v in spanet_dict.items() if not is_data(k, v)}
+    spanet_dict = {k: v for k, v in spanet_dict.items() if not is_data(v)}
 
 # mh_bins = np.linspace(0, 300, 150)
 mh_bins = np.linspace(0, 300, 61)
