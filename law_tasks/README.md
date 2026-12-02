@@ -933,9 +933,16 @@ procedure:
 | test file | `training_file` with `_train.h5` -> `_test.h5` and every `PtFlatten` removed | `..._vbfNoKinCut..._test.h5` |
 | prediction | `predict_<test basename>` in the version directory | `predict_FixMASK_..._test.h5` |
 | `true_dict` key | the existing entry pointing at the test file, else the options basename with `hh4b_pairing_vbf_ggf_all_Klambda_` -> `9jets_all_Klambda_` and the training-only tokens (`ClassLoss7`, `300e`, `PtFlatten`) dropped | `9jets_all_Klambda_VBFPairing_JetTotal_DNNVars_VBFNoKinCut` |
-| label | tokens of the options basename joined with ` - `, `DNNVars` -> `DNN Vars`, ` Train` after `VBFNoKinCut` | `VBF pair+clas - JetTotal - DNN Vars - VBFNoKinCut Train - ClassLoss7` |
+| label | the optional `plot_label` entry of the options file if present, else the tokens of the options basename joined with ` - `, `DNNVars` -> `DNN Vars`, ` Train` after `VBFNoKinCut` | `VBF pair+clas - JetTotal - DNN Vars - VBFNoKinCut Train - ClassLoss7` |
 | color | the color the model already has in a configuration, else the first unused one of the palette (identical in both configurations) | `teal` |
 | plot directory | `plots_` + options basename without the `hh4b_pairing_vbf_ggf_all_Klambda_` prefix | `plots_VBFPairing_JetTotal_DNNVars_VBFNoKinCut_ClassLoss7` |
+
+The legend label of a model can be fixed in the options file itself with the
+optional key `plot_label`, e.g. `"plot_label": "SPANet VBF (JetTotal)"`: it is
+then used in every plot -- efficiencies, ROC curves and training metrics --
+instead of the derived one (`--label` still takes precedence, and an evaluation
+on another test file still appends ` - <evaluation>`).  Without the key the
+label is derived as above.
 
 Each of them can be overridden: `--test-file`, `--eval-tag`, `--label`,
 `--color`, `--true-key`, `--plot-dir`, `--output-dir` (the training directory

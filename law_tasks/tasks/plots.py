@@ -70,6 +70,9 @@ class TrainingMetrics(ModelTask):
         command = "python3 {script} -d {dir}".format(
             script=self.cfg.training_metrics_script, dir=version_dir
         )
+        label = naming.options_label(self.options_path)
+        if label and not {"-l", "--labels"} & set(shlex.split(self.metrics_args or "")):
+            command += " -l {}".format(shlex.quote(label))
         if self.metrics_args:
             command += " " + self.metrics_args
 
