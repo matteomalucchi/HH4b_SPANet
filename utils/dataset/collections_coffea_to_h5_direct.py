@@ -207,6 +207,24 @@ jet_collections_dict = {
         #     },
         # },
     ],
+    "JET_COLLECTIONS_SVB_VBF": [
+        {
+            "JetGoodVBFSelectedPair": {
+                "saved_name": "JetVBF",
+                "max_num_jets": 2,
+                "resonances": ["vbf"],
+                "min_num_jets": 0,
+                "prov_key": "provenance_vbf",
+            },
+            "JetGoodFromHiggsOrdered": {
+                "saved_name": "JetHiggs",
+                "max_num_jets": 4,
+                "resonances": [],
+                "min_num_jets": 4,
+                "prov_key": "provenance_higgs",
+            },
+        },
+    ],
     "JET_COLLECTION_VBF_BOOSTED": [
         {
             "JetGoodVBF": {
@@ -444,6 +462,22 @@ global_regroup_dict = {
         },
         "events_centralityHiggsSubLeadingJetGoodVBFMergedProvVBFPtFlattenPadded": {
             "saved_name_coll": "VBFPair",
+            "saved_name_var": None,
+        },
+        "events_mjjJetGoodVBFSelectedPair": {
+            "saved_name_coll": "VBFSelectedPair",
+            "saved_name_var": None,
+        },
+        "events_detaJetGoodVBFSelectedPair": {
+            "saved_name_coll": "VBFSelectedPair",
+            "saved_name_var": None,
+        },
+        "events_centralityHiggsLeadingJetGoodVBFSelectedPair": {
+            "saved_name_coll": "VBFSelectedPair",
+            "saved_name_var": None,
+        },
+        "events_centralityHiggsSubLeadingJetGoodVBFSelectedPair": {
+            "saved_name_coll": "VBFSelectedPair",
             "saved_name_var": None,
         },
     },

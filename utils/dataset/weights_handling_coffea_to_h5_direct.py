@@ -41,6 +41,7 @@ def compute_sample_weight_sums(cols, regions, class_labels, weight_name, args, d
     for skey in cols:
         class_idx = dataset_to_class_index_fn(skey, class_labels)
         region = regions[class_idx]
+        weight_column = args.weight_columns.get(class_idx, weight_name)
 
         for dataset in cols[skey]:
             if region not in cols[skey][dataset]:
@@ -54,9 +55,9 @@ def compute_sample_weight_sums(cols, regions, class_labels, weight_name, args, d
                 payload = cols[skey][dataset][region]["nominal"]
 
             if type(payload) == pyarrow._dataset.FileSystemDataset:
-                w = np.array(payload.to_table()[weight_name])
+                w = np.array(payload.to_table(columns=[weight_column])[weight_column])
             else:
-                w = payload[weight_name].value
+                w = payload[weight_column].value
 
             weight_mask, _, _ = compute_weight_mask(w, region, args)
             sample_abs_sum[(skey, dataset)] = float(np.sum(np.abs(w[weight_mask])))
@@ -75,6 +76,8 @@ def compute_weight_norm_map(cols, regions, class_labels, weight_name, mode, samp
     mode == "sample", sample_scope == "within-class": every sample is individually balanced
         to its siblings, and each class's aggregate additionally ends up with sum(|weight|)
         == 1 (split evenly across however many samples are in that class).
+    A class with its own weight column (--weight-columns) is always normalized as a whole,
+        to keep the relative weights of its events.
     """
     sample_abs_sum, class_idx_of_sample = compute_sample_weight_sums(
         cols, regions, class_labels, weight_name, args, dataset_to_class_index_fn
@@ -90,7 +93,7 @@ def compute_weight_norm_map(cols, regions, class_labels, weight_name, mode, samp
     norm_map = {}
     for key, sample_total in sample_abs_sum.items():
         class_idx = class_idx_of_sample[key]
-        if mode == "class":
+        if mode == "class" or class_idx in args.weight_columns:
             norm_map[key] = class_abs_sum[class_idx]
         elif sample_scope == "global":
             norm_map[key] = sample_total

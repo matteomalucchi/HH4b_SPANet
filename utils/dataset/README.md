@@ -30,6 +30,9 @@ If any data dataset is in the input, the columns matching
 top of `coffea_to_h5_direct.py`) are dropped for **every** dataset, so that
 all the h5 columns have the same length, and the jet collection groups
 containing a pt-flattened collection are skipped with a warning.
+The columns that only exist for data (`DATA_ONLY_COLUMN_PATTERNS`, the
+`morphing_weight` ones) are not saved as inputs when there is MC as well; they
+can still be used as weight with `--weight-columns`.
 
 At the end, for each jet collection group, a table is printed with the number of train, test and total (train+test) events written for each dataset, plus a `TOTAL` row with the number of events in the final train and test files combining all datasets. Events removed by the high-weight filter are not counted.
 
@@ -62,6 +65,7 @@ given:
 | `-n`, `--norm-weights` | off | Divide the weights by `sum_genweights`.  Mutually exclusive with `--balance-weights` |
 | `-bw`, `--balance-weights` | `none` | Rescale by a target computed from `sum(\|weight\|)` instead: `class` gives every class the same total, `sample` balances every dataset on its own |
 | `--balance-sample-scope` | `global` | Only with `--balance-weights=sample`: `global` normalizes every sample independently, `within-class` additionally forces the total of each class to be equal |
+| `-wc`, `--weight-columns` | *(none)* | `<class label>:<column>` pairs: the column written as `WEIGHTS/weight` for that class, instead of `weight`, e.g. `DATA:events_morphing_weight`. With `--balance-weights` the datasets of such a class are normalized together, so that the relative weights of its events are kept |
 | `-nwt`, `--neg-weight-treatment` | `none` | What to do with negative weights: `none`, `zero` or `abs` |
 | `-rw`, `--remove-high-weights` | off | Drop events whose weight is very high, in the regions whose name contains `post` |
 | `-acwf`, `--all-cat-weight-filter` | off | The same, in every category |

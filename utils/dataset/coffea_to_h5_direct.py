@@ -60,6 +60,8 @@ MIN_NUM_JETS = 4
 # datasets they are dropped for every dataset (to keep the h5 consistent) and
 # the jet collection groups made of pt-flattened collections are skipped
 MC_ONLY_COLUMN_PATTERNS = ["PtFlatten", "random_pt_weights"]
+# Columns that only exist for data: not saved as inputs when there is MC as well
+DATA_ONLY_COLUMN_PATTERNS = ["morphing_weight"]
 
 # -----------------------------------------------------------------------------
 # CLI
@@ -201,6 +203,16 @@ p.add_argument(
     "Ignored if --weight-threshold is set.",
 )
 p.add_argument(
+    "-wc",
+    "--weight-columns",
+    nargs="+",
+    default=[],
+    metavar="CLASS:COLUMN",
+    help="Column saved as WEIGHTS/weight for a class label, instead of 'weight' (e.g. "
+    "'DATA:events_morphing_weight'). With --balance-weights the datasets of such a class "
+    "are normalized together, so that the relative weights of its events are kept.",
+)
+p.add_argument(
     "-nwt",
     "--neg-weight-treatment",
     choices=["none", "zero", "abs"],
@@ -244,6 +256,18 @@ args = p.parse_args()
 
 if args.norm_weights and args.balance_weights != "none":
     p.error("--norm-weights and --balance-weights are mutually exclusive.")
+
+# {class index: weight column}
+weight_columns = {}
+for item in args.weight_columns:
+    label, _, column = item.partition(":")
+    if label not in args.class_labels or not column:
+        p.error(
+            f"--weight-columns: '{item}' is not <class label>:<column>, with one of "
+            f"the class labels {args.class_labels}"
+        )
+    weight_columns[args.class_labels.index(label)] = column
+args.weight_columns = weight_columns
 
 RESONANCES = dict(RESONANCES_DICT[args.resonances], **EXTRA_RESONANCES)
 
@@ -676,6 +700,7 @@ def coffea_to_h5(
             )
 
     has_data = any(is_data_dataset(skey) for skey in cols)
+    has_mc = any(not is_data_dataset(skey) for skey in cols)
     if has_data:
         print(
             f"Data datasets found: dropping the MC-only columns matching "
@@ -800,6 +825,7 @@ def coffea_to_h5(
 
                 class_idx = dataset_to_class_index(skey, class_labels)
                 region = regions[class_idx]
+                weight_column = args.weight_columns.get(class_idx, weight_name)
 
                 for dataset in cols[skey]:
                     if region not in cols[skey][dataset]:
@@ -831,22 +857,31 @@ def coffea_to_h5(
                         payload_columns = [
                             c for c in payload_columns if not is_mc_only_column(c)
                         ]
+                    if has_mc:
+                        payload_columns = [
+                            c
+                            for c in payload_columns
+                            if not any(p in c for p in DATA_ONLY_COLUMN_PATTERNS)
+                        ]
 
                     # the requested jet collections and the weight have to be in all the files
                     check_columns_in_all_files(
-                        [weight_name] + list(jet_coll_group),
+                        [weight_column] + list(jet_coll_group),
                         partial_columns,
                         f"{skey} {dataset} {region}",
                     )
 
                     # crash if no event is loaded (no parquet files, no columns, empty files, ...)
-                    if weight_name not in payload or len(payload[weight_name]) == 0:
+                    if (
+                        weight_column not in payload
+                        or len(payload[weight_column]) == 0
+                    ):
                         raise ValueError(
                             f"No events loaded for {skey} {dataset} {region} (no parquet "
-                            f"files, no '{weight_name}' column or empty files)"
+                            f"files, no '{weight_column}' column or empty files)"
                         )
 
-                    w = payload[weight_name]
+                    w = payload[weight_column]
                     N = len(w)
 
                     w, weight_mask, apply_weight_filter = process_weights(
@@ -918,6 +953,8 @@ def coffea_to_h5(
                     # global [collection, variable] written for this dataset, so
                     # that two columns can not be written to the same place
                     written_globals = set()
+                    # the dummy targets do not depend on the jet collection
+                    dummy_targets_written = False
 
                     for jet_i, (jet_coll, jet_info_dict) in enumerate(
                         jet_coll_group.items()
@@ -996,15 +1033,16 @@ def coffea_to_h5(
                                 add_column_to_group(
                                     te_t, [r, q], cast_int64(arr), shuffle
                                 )
-                        else:
+                        elif not dummy_targets_written:
                             create_dummy_targets(
                                 N, tr_t, te_t, train_mask, test_mask, shuffle
                             )
+                            dummy_targets_written = True
 
                         for name in payload_columns:
                             arr = payload[name]
 
-                            if name == weight_name:
+                            if name in (weight_name, weight_column):
                                 continue
 
                             coll, var = infer_collection_and_var(name)
