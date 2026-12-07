@@ -22,6 +22,7 @@ FIELDS = {
     "coffea_dir": "",
     "coffea_file": "output_all.coffea",
     "output_dir": "",
+    "scratch_dir": "",
     "output_prefix": "",
     "regions": [],
     "class_labels": [],
@@ -186,6 +187,24 @@ class Dataset(object):
         if not os.path.isabs(directory):
             directory = os.path.join(settings().coffea_base, directory)
         return os.path.abspath(directory)
+
+    @property
+    def write_dir(self):
+        """Directory the converter writes to: ``local_dir`` without a scratch one."""
+        if not self.scratch_dir:
+            return self.local_dir
+        return os.path.join(os.path.abspath(self.scratch_dir), self.name)
+
+    @property
+    def log_dir(self):
+        """Directory of the journal and the markers.
+
+        With a scratch directory the h5 files may go to a storage where files
+        can not be modified (/pnfs), so these stay next to the coffea file.
+        """
+        if self.scratch_dir:
+            return os.path.dirname(self.coffea_path)
+        return self.local_dir
 
     @property
     def remote_path(self):
@@ -357,7 +376,7 @@ class Dataset(object):
     def convert_command(self, script, python="python3"):
         """The ``coffea_to_h5_direct.py`` call converting this dataset."""
         parts = [python, script, "-i", self.coffea_path]
-        parts += ["-o", os.path.join(self.local_dir, self.output_prefix)]
+        parts += ["-o", os.path.join(self.write_dir, self.output_prefix)]
 
         for flag, values in (
             ("--regions", self.regions),

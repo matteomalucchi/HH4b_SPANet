@@ -48,6 +48,12 @@ class DatasetTask(BaseTask):
         default="",
         description="directory for the h5 files; default: the coffea directory",
     )
+    scratch_dir = luigi.Parameter(
+        default="",
+        description="write the h5 files in this directory first and copy them to "
+        "the output directory when the conversion is finished; needed when the "
+        "output directory is on /pnfs; default: write to the output directory",
+    )
     output_prefix = luigi.Parameter(
         default="",
         description="prefix of the produced h5 files, i.e. the -o argument of "
@@ -144,13 +150,13 @@ class DatasetTask(BaseTask):
 
     @property
     def journal_base(self):
-        return self.spec.local_dir
+        return self.spec.log_dir
 
     # -- markers -----------------------------------------------------------
 
     def marker(self, name):
         return law.LocalFileTarget(
-            os.path.join(self.spec.local_dir, "law", name)
+            os.path.join(self.spec.log_dir, "law", name)
         )
 
     def write_marker(self, target, **content):
@@ -194,11 +200,14 @@ class ConvertDataset(DatasetTask):
 
         self.check_no_overwrite(spec.all_files().values(), what="h5")
 
-        os.makedirs(spec.local_dir, exist_ok=True)
+        os.makedirs(spec.write_dir, exist_ok=True)
         command = spec.convert_command(
             self.cfg.converter_script, python=self.cfg.conversion_python
         )
-        self.run_command(command, cwd=spec.local_dir)
+        self.run_command(command, cwd=spec.write_dir)
+
+        if spec.scratch_dir:
+            self.copy_from_scratch()
 
         missing = [
             path for path in spec.all_files().values() if not os.path.exists(path)
@@ -210,6 +219,21 @@ class ConvertDataset(DatasetTask):
 
         for path in sorted(spec.all_files().values()):
             self.publish_message("wrote {}".format(path))
+
+    def copy_from_scratch(self):
+        """Copy the h5 files from the scratch directory to the output one."""
+        spec = self.spec
+        for path in sorted(spec.all_files().values()):
+            source = os.path.join(spec.write_dir, os.path.basename(path))
+            if path.startswith("/pnfs/"):
+                # the mount of /pnfs is read-only on the worker nodes
+                command = "xrdcp -f -p {} {}".format(
+                    shlex.quote(source), shlex.quote(self.cfg.pnfs_door + path)
+                )
+            else:
+                os.makedirs(spec.local_dir, exist_ok=True)
+                command = "cp {} {}".format(shlex.quote(source), shlex.quote(path))
+            self.run_command(command, wrap=False)
 
 
 class TransferDataset(DatasetTask):

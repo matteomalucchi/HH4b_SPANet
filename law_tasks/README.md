@@ -130,7 +130,7 @@ they are when they start with a `/`.  A relative one is still resolved against
 happens without it.
 
 Fields: `coffea_dir`, `coffea_file`, `output_dir` (default: the coffea
-directory), `output_prefix`, `regions`, `class_labels`, `jets`, `global_vars`,
+directory), `scratch_dir` (see below), `output_prefix`, `regions`, `class_labels`, `jets`, `global_vars`,
 `jet_like_global_vars`, `max_jets`, `resonances`, `global_regroup` (a
 `global_regroup_dict` group moving single global variables to a group of their
 own, see `--global-regroup` in `utils/dataset/README.md`), `global_mask` (`true` writes
@@ -138,6 +138,18 @@ a `MASK` for every global collection, see `--global-mask` in
 `utils/dataset/README.md`), `convert_args` (anything
 else for the converter, e.g. the weight normalization, see below) and
 `remote_dir`.
+
+With `scratch_dir` (or `--scratch-dir`) the h5 files are written to
+`<scratch_dir>/<dataset name>` first and copied to `output_dir` when the
+conversion is finished. It is needed when `output_dir` is on `/pnfs`, where files
+can not be modified: there the copy is done with `xrdcp`, which needs a valid grid
+proxy. The journal and the markers are then written next to the coffea file, and
+the scratch copy is not deleted.
+
+```bash
+law run hh4b.Dataset --dataset-config <coffea dir>/dataset.yaml \
+    --output-dir /pnfs/psi.ch/cms/trivcat/store/user/$USER/<dir> --scratch-dir /scratch/$USER
+```
 
 ### The central configuration
 
@@ -1221,6 +1233,7 @@ derived from `$USER`:
 | coffea outputs | `coffea_base` | `$SPANET_COFFEA_BASE` | the current directory |
 | dataset list | `dataset_config` | `$SPANET_DATASET_CONFIG` | `law_tasks/datasets.yaml` |
 | conversion env | `conversion_env` | `$SPANET_CONVERSION_ENV` | the environment law runs in |
+| xrootd door of `/pnfs` | `pnfs_door` | `$SPANET_PNFS_DOOR` | `root://t3dcachedb03.psi.ch:1094/` |
 | transfer target | `remote_host`, `remote_input_base` | `$SPANET_REMOTE_HOST`, `$SPANET_REMOTE_INPUT_DIR` | `$USER@lxplus.cern.ch`, the remote user's `spanet_infos/spanet_inputs` |
 | h5 inputs (lxplus) | `input_base` | `$SPANET_INPUT_DIR` | `<eos_base>/spanet_inputs` |
 | virtual env | `spanet_env_dir` | `$SPANET_ENV_DIR` | `$VIRTUAL_ENV` |

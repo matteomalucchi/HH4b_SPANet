@@ -407,6 +407,13 @@ class Settings(object):
         return cfg_get("conversion_env", "SPANET_CONVERSION_ENV", "")
 
     @property
+    def pnfs_door(self):
+        """xrootd door the h5 files are copied to /pnfs through."""
+        return cfg_get(
+            "pnfs_door", "SPANET_PNFS_DOOR", "root://t3dcachedb03.psi.ch:1094/"
+        )
+
+    @property
     def conversion_python(self):
         return cfg_get("conversion_python", "SPANET_CONVERSION_PYTHON", "python3")
 

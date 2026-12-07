@@ -53,6 +53,9 @@ convert_args: "-n"                  # the weights are NOT normalized unless
 # every file of the output directory whose name starts with `output_prefix`
 # is copied to the training machine
 # output_dir: /work/me/h5             # default: this directory
+# scratch_dir: /scratch/me            # write the h5 files here first and copy
+#                                     # them to output_dir at the end; needed
+#                                     # when output_dir is on /pnfs
 remote_dir: vbf/out_my_study
                                       # where the files are copied on the
                                       # training machine
