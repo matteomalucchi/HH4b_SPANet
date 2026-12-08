@@ -172,15 +172,6 @@ jet_collections_dict = {
         },
     ],
     "JET_COLLECTIONS_VBF_PAIRING_AFTER_HIGGS_PAIRING_TOTAL": [
-        # {
-        #     "JetGoodVBFMergedProvVBFPadded": {
-        #         "saved_name": "Jet",
-        #         "max_num_jets": 5,
-        #         "resonances": ["vbf"],
-        #         "min_num_jets": 0,
-        #         "prov_key": "provenance_vbf",
-        #     },
-        # },
         {
             "JetGoodVBFMergedProvVBFPadded": {
                 "saved_name": "JetVBF",
@@ -207,7 +198,25 @@ jet_collections_dict = {
         #     },
         # },
     ],
-    "JET_COLLECTIONS_SVB_VBF": [
+    "JET_COLLECTIONS_SVB_VBF_JETS": [
+        {
+            "JetGoodVBFMergedProvVBFPadded": {
+                "saved_name": "JetVBF",
+                "max_num_jets": 2,
+                "resonances": ["vbf"],
+                "min_num_jets": 0,
+                "prov_key": "provenance_vbf",
+            },
+            "JetGoodProvHiggsPadded": {
+                "saved_name": "JetHiggs",
+                "max_num_jets": 4,
+                "resonances": [],
+                "min_num_jets": 4,
+                "prov_key": "provenance_higgs",
+            },
+        },
+    ],
+    "JET_COLLECTIONS_SVB_VBF_PAIR": [
         {
             "JetGoodVBFSelectedPair": {
                 "saved_name": "JetVBF",
