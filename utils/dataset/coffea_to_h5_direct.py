@@ -24,6 +24,10 @@ from weights_handling_coffea_to_h5_direct import (
     compute_weight_norm_map,
     process_weights,
 )
+from downsampling_coffea_to_h5_direct import (
+    parse_downsample,
+    compute_downsample_masks,
+)
 
 COFFEA_PADDING_VALUE = -999.0
 H5_PADDING_VALUE = 9999.0
@@ -245,6 +249,27 @@ p.add_argument(
     default=False,
 )
 p.add_argument(
+    "-ds",
+    "--downsample",
+    nargs="+",
+    default=[],
+    metavar="CLASS:VALUE",
+    help="Downsample a class, keeping either a percentage of its events ('<class label>:<p>%%', "
+    "e.g. 'DATA:10%%') or a total number of events ('<class label>:<N>', e.g. 'DATA:100000'). "
+    "If the class is made of several datasets, the events kept are split among them "
+    "proportionally to their number of events and chosen at random inside each dataset, "
+    "so that the distributions of the class are not biased. The events removed by the "
+    "high-weight filter are not counted. The weights of the kept events are scaled up by "
+    "(events before)/(events kept) of their dataset, to keep the sum of weights "
+    "(see --downsample-keep-weights).",
+)
+p.add_argument(
+    "--downsample-keep-weights",
+    action="store_true",
+    help="With --downsample, do not scale up the weights of the kept events.",
+    default=False,
+)
+p.add_argument(
     "--downscale_training",
     action="store_true",
     help="Downscale the training fraction of the background by a factor 33398/1629245 (mixed vs. 2b)",
@@ -268,6 +293,9 @@ for item in args.weight_columns:
         )
     weight_columns[args.class_labels.index(label)] = column
 args.weight_columns = weight_columns
+
+# {class index: ("percent", value) or ("events", value)}
+args.downsample = parse_downsample(args.downsample, args.class_labels, p.error)
 
 RESONANCES = dict(RESONANCES_DICT[args.resonances], **EXTRA_RESONANCES)
 
@@ -764,6 +792,19 @@ def coffea_to_h5(
         )
     regrouped_found = set()
 
+    # {(skey, dataset): (keep_mask, n_eligible, n_keep)} for the downsampled classes,
+    # computed once so that every jet collection group keeps the same events
+    downsample_masks = compute_downsample_masks(
+        cols,
+        regions,
+        class_labels,
+        weight_name,
+        args.downsample,
+        args,
+        dataset_to_class_index,
+        SEED,
+    )
+
     for j, jet_coll_group in enumerate(jet_collections):
 
         # initialize the random numbers for every collection
@@ -913,6 +954,30 @@ def coffea_to_h5(
                     if apply_weight_filter:
                         train_mask = train_mask & weight_mask
                         test_mask = test_mask & weight_mask
+
+                    if (skey, dataset) in downsample_masks:
+                        keep_mask, n_eligible, n_keep = downsample_masks[
+                            (skey, dataset)
+                        ]
+                        if len(keep_mask) != N:
+                            raise ValueError(
+                                f"Downsampling mask of {skey} {dataset} has "
+                                f"{len(keep_mask)} events instead of {N}"
+                            )
+                        train_mask = train_mask & keep_mask
+                        test_mask = test_mask & keep_mask
+                        if not args.downsample_keep_weights and n_keep > 0:
+                            scale = n_eligible / n_keep
+                            print(
+                                f"Downsampling {skey} {dataset}: keeping {n_keep}/"
+                                f"{n_eligible} events, weights scaled by {scale:.6f}"
+                            )
+                            w = w * scale
+                        else:
+                            print(
+                                f"Downsampling {skey} {dataset}: keeping {n_keep}/"
+                                f"{n_eligible} events, weights not scaled"
+                            )
 
                     _event_counts[jet_coll_group_str][dataset][0] += int(
                         np.sum(train_mask)
