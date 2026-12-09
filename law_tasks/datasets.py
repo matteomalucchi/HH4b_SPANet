@@ -33,6 +33,8 @@ FIELDS = {
     "resonances": "",
     "global_regroup": "",
     "global_mask": False,
+    "downsample": [],
+    "downsample_keep_weights": False,
     "convert_args": "",
     "remote_dir": "",
 }
@@ -128,7 +130,7 @@ def load_config(path=None):
 
 
 #: fields holding a yes/no value
-BOOL_FIELDS = ["global_mask"]
+BOOL_FIELDS = ["global_mask", "downsample_keep_weights"]
 
 
 def _as_bool(value):
@@ -139,6 +141,29 @@ def _as_bool(value):
             return True
         raise ValueError("expected a yes/no value, got '{}'".format(value))
     return bool(value)
+
+
+def _as_downsample(value):
+    """``downsample`` as a list of ``<class label>:<value>`` strings.
+
+    Written in the YAML either as a mapping (``{DATA: 10%, GluGlu: 200000}``),
+    as a list (``[DATA:10%, GluGlu:200000]``) or as a string with the values
+    separated by spaces (as on the command line).
+    """
+    if value is None or value == "":
+        return []
+    if isinstance(value, dict):
+        items = ["{}:{}".format(label, v) for label, v in value.items()]
+    else:
+        items = _as_list(value)
+    for item in items:
+        label, _, v = item.partition(":")
+        if not label or not v:
+            raise ValueError(
+                "downsample: '{}' is not <class label>:<percentage>% or "
+                "<class label>:<number of events>".format(item)
+            )
+    return items
 
 
 def _as_list(value):
@@ -162,6 +187,8 @@ class Dataset(object):
                 value = _as_list(value)
             elif field in BOOL_FIELDS:
                 value = _as_bool(value)
+            elif field == "downsample":
+                value = _as_downsample(value)
             setattr(self, field, value)
 
         if not self.output_prefix:
@@ -397,6 +424,11 @@ class Dataset(object):
 
         if self.global_mask:
             parts += ["--global-mask"]
+
+        if self.downsample:
+            parts += ["--downsample"] + list(self.downsample)
+            if self.downsample_keep_weights:
+                parts += ["--downsample-keep-weights"]
 
         command = " ".join(shlex.quote(str(part)) for part in parts)
         if self.convert_args:

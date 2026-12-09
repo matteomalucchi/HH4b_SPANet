@@ -65,6 +65,11 @@ defaults:
   # global_regroup_dict; e.g. the VBF
   # pair ones to `VBFPair`, so that
   # global_mask can mask them
+  # downsample: {DATA: 10%}           # keep only part of the events of a
+  # class: a percentage or a number of
+  # events, split among its datasets
+  # proportionally to their size
+  # downsample_keep_weights: true     # do not scale up the kept weights
   # global_mask: true                 # write INPUTS/<collection>/MASK for
   # every global collection (jet-like
   # ones included): False in the events

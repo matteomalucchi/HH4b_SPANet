@@ -102,8 +102,17 @@ hence the distributions of the class, are not biased.
   disables this.
 - Asking for more events than the class has keeps all of them, with a warning.
 
-With the law tasks, pass it through `convert_args`, e.g.
-`convert_args: "-ds DATA:10%"`.
+With the law tasks, set it in the dataset YAML (or with `--downsample` on the
+command line of `law run hh4b.Dataset`):
+
+```yaml
+downsample:
+  DATA: 10%
+  GluGlu: 200000
+# downsample_keep_weights: true
+```
+
+or as a list, `downsample: [DATA:10%, GluGlu:200000]`.
 
 ## Resonances
 
