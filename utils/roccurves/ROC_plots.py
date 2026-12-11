@@ -447,7 +447,7 @@ def signal_background_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"):
             if sig_eff_region_target == 1:
                 cut = float(np.nextafter(sig_scores.min(), -np.inf))
             else:
-                cut = float(weighted_quantile(sig_scores, 1 - sig_eff_region_target, weights=weights_sig))
+                cut = float(np.ravel(weighted_quantile(sig_scores, 1 - sig_eff_region_target, weights=weights_sig))[0])
 
             mask_signal_cut = sig_scores > cut
             n_sig_pass = weights_sig[mask_signal_cut].sum()
@@ -596,6 +596,120 @@ def signal_background_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"):
             )
 
 
+def class_name(sub_dict, index):
+    """Name of class ``index``: the optional ``class_names`` list of the model
+    entry of the configuration, else ``Class <index>``."""
+    names = sub_dict.get("class_names") or []
+    return str(names[index]) if index < len(names) else f"Class {index}"
+
+
+def multiclass_pair_entry(sub_dict, sig, bkg):
+    """Binary entry of a multiclass model for class ``sig`` against class
+    ``bkg``: only the events of the two classes are kept, the true class is 1
+    for ``sig`` and 0 for ``bkg``, and the score is p_sig / (p_sig + p_bkg),
+    which is the score of a binary classifier of the two classes."""
+    probs = sub_dict["probs"]
+    true_class = sub_dict["true_class"]
+    sel = (true_class == sig) | (true_class == bkg)
+    p_sig, p_bkg = probs[sel, sig], probs[sel, bkg]
+    denom = p_sig + p_bkg
+    score = np.divide(p_sig, denom, out=np.full_like(p_sig, 0.5), where=denom > 0)
+
+    pre = sub_dict["pre_region"]
+    sel_pre = (pre["true_class"] == sig) | (pre["true_class"] == bkg)
+
+    entry = {
+        k: v for k, v in sub_dict.items()
+        if not isinstance(v, np.ndarray) and k != "pre_region"
+    }
+    entry |= {
+        "spanet_class": score,
+        "true_class": (true_class[sel] == sig).astype(int),
+        "weights": sub_dict["weights"][sel],
+        "kls": sub_dict["kls"][sel],
+        "pre_region": {
+            "true_class": (pre["true_class"][sel_pre] == sig).astype(int),
+            "weights": pre["weights"][sel_pre],
+            "kls": pre["kls"][sel_pre],
+        },
+        "label": f"{sub_dict['label']} - {class_name(sub_dict, sig)} vs {class_name(sub_dict, bkg)}",
+    }
+    return entry
+
+
+def classification_heads_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"):
+    """Histogram of the score of every output of the classification head of
+    the multiclass models, one distribution per true class."""
+    kl_string = kl if type(kl) == str else f"{kl:.2f}"
+    kl_tag = kl_string.replace("-", "m").replace(".", "p")
+    kl_bkg_string = kl_bkg if type(kl_bkg) == str else f"{kl_bkg:.2f}"
+    logger.info(f"Plotting classification head histograms for signal kl = {kl_string}, background kl = {kl_bkg_string}...")
+
+    for model_name, sub_dict in class_dict.items():
+        probs = sub_dict["probs"]
+        true_class = sub_dict["true_class"]
+        weights = sub_dict["weights"]
+
+        for head in range(probs.shape[1]):
+            head_name = class_name(sub_dict, head)
+            series = {}
+            for c in sub_dict["classes"]:
+                mask = true_class == c
+                if not mask.any():
+                    continue
+                w = None if no_weights else weights[mask]
+                hist = Hist.new.Regular(
+                    50, 0, 1, name=f"{head_name} score", flow=False
+                ).Weight()
+                hist.fill(probs[mask, head], weight=w)
+                series[class_name(sub_dict, c)] = {
+                    "data": hist,
+                    "style": {
+                        "histtype": "step",
+                        "alpha": 0.5,
+                        "weights": w,
+                        "color": CMS_COLORS[c % len(CMS_COLORS)],
+                    },
+                }
+            if not series:
+                continue
+
+            out_dir = f"{plot_dir}/classification_heads_hist/{model_name}/sig_kl_{kl_tag}"
+            os.makedirs(out_dir, exist_ok=True)
+            for log in [False, True]:
+                (
+                    HEPPlotter("CMS")
+                    .set_output(
+                        f"{out_dir}/classification_head_{head}_{model_name}_sig_kl_{kl_tag}{'_log' if log else ''}"
+                    )
+                    .set_data(series)
+                    .set_labels(
+                        xlabel=f"{sub_dict['label']} - {head_name} score",
+                        ylabel="Normalized Counts",
+                        xlabel_fontsize=16,
+                        ylabel_fontsize=16,
+                    )
+                    .set_options(
+                        normalize_1d_histo=True,
+                        legend_font_size=20,
+                        y_log=True if log else False,
+                        legend=True,
+                        legend_loc="upper left",
+                        grid=True,
+                        ylim_bottom_value=1e-4 if log else 0.0,
+                        ylim_top_value=10 if log else 0.3,
+                    )
+                    .set_plot_config(
+                        figsize=[13, 13],
+                        cmstext="Private"
+                    )
+                    .add_annotation(0.6, 0.95, f"Region: {args.region}", ha="left", va="center", fontsize=20)
+                    .add_annotation(0.6, 0.90, rf"sig $\kappa_\lambda$ = {kl_string}", ha="left", va="center", fontsize=20)
+                    .add_annotation(0.6, 0.85, rf"bkg $\kappa_\lambda$ = {kl_bkg_string}", ha="left", va="center", fontsize=20)
+                    .run()
+                )
+
+
 def get_kl_mask(kls_arr, true_class, kl, kl_bkg):
     """Mask selecting the signal with the given kl and the background with the
     given kl_bkg; None if no event has the signal kl."""
@@ -641,7 +755,8 @@ def main():
 
         mask_region_spanet = helpers.get_region_mask(args.region, spanetfile, True, jet_coll_higgs=jet_coll_higgs, jet_coll_vbf=jet_coll_vbf, n_higgs_jets=n_higgs_jets)
 
-        spanet_class = spanetfile["CLASSIFICATIONS"]["EVENT"]["class"][:, 1][()][mask_region_spanet]
+        probs = spanetfile["CLASSIFICATIONS"]["EVENT"]["class"][()][mask_region_spanet]
+        spanet_class = probs[:, 1]
         true_class = truefile["CLASSIFICATIONS"]["EVENT"]["class"][()][mask_region_spanet]
         weights = truefile["WEIGHTS"]["weight"][()][mask_region_spanet]
         logger.info(f"Weights array shape: {weights.shape}, sum: {weights.sum():.2f}, mean: {weights.mean():.2e}")
@@ -660,8 +775,18 @@ def main():
         except KeyError:
             kls_pre = np.ones_like(weights_pre) * 9999.
 
+        # more than two true classes: a multiclass classifier, whose classes
+        # are compared pairwise (see multiclass_pair_entry)
+        classes = np.unique(true_class_pre).astype(int).tolist()
+        multiclass = len(classes) > 2
+        if multiclass:
+            logger.info(f"Model {model_name} is a multiclass classifier with classes {classes}")
+
         class_dict[model_name] = {
             "spanet_class": spanet_class,
+            "probs": probs,
+            "classes": classes,
+            "multiclass": multiclass,
             "true_class": true_class,
             "weights": weights,
             "kls": kls,
@@ -744,11 +869,39 @@ def main():
                     k: v[mask_kl_pre] for k, v in pre.items()
                 }
 
+            binary_dict_kl = {k: v for k, v in class_dict_kl.items() if not v["multiclass"]}
+            multi_dict_kl = {k: v for k, v in class_dict_kl.items() if v["multiclass"]}
+
             roc_curve_compare_weights(
-                class_dict_kl, roc_values_dict, plot_dir_bkg, args.fpr_cutoff, args.no_weights, kl, roc_info_dict, kl_bkg=kl_bkg
+                binary_dict_kl, roc_values_dict, plot_dir_bkg, args.fpr_cutoff, args.no_weights, kl, roc_info_dict, kl_bkg=kl_bkg
             )
-            precision_recall_curve_function(class_dict_kl, plot_dir_bkg, args.no_weights, kl, kl_bkg=kl_bkg)
-            signal_background_hist(class_dict_kl, plot_dir_bkg, args.no_weights, kl, kl_bkg=kl_bkg)
+            precision_recall_curve_function(binary_dict_kl, plot_dir_bkg, args.no_weights, kl, kl_bkg=kl_bkg)
+            signal_background_hist(binary_dict_kl, plot_dir_bkg, args.no_weights, kl, kl_bkg=kl_bkg)
+
+            if not multi_dict_kl:
+                continue
+
+            # multiclass models: the score of every output of the head, and the
+            # binary plots for every ordered pair of classes (signal, background)
+            classification_heads_hist(multi_dict_kl, plot_dir_bkg, args.no_weights, kl, kl_bkg=kl_bkg)
+            pair_dicts = {}
+            for model_name, sub_dict in multi_dict_kl.items():
+                for sig in sub_dict["classes"]:
+                    for bkg in sub_dict["classes"]:
+                        if sig == bkg:
+                            continue
+                        entry = multiclass_pair_entry(sub_dict, sig, bkg)
+                        if len(np.unique(entry["true_class"])) < 2:
+                            continue
+                        pair_tag = f"sig_class_{sig}_vs_bkg_class_{bkg}"
+                        pair_dicts.setdefault(pair_tag, {})[f"{model_name}_{pair_tag}"] = entry
+            for pair_tag, pair_dict in pair_dicts.items():
+                plot_dir_pair = f"{plot_dir_bkg}/{pair_tag}"
+                roc_curve_compare_weights(
+                    pair_dict, {}, plot_dir_pair, args.fpr_cutoff, args.no_weights, kl, roc_info_dict, kl_bkg=kl_bkg
+                )
+                precision_recall_curve_function(pair_dict, plot_dir_pair, args.no_weights, kl, kl_bkg=kl_bkg)
+                signal_background_hist(pair_dict, plot_dir_pair, args.no_weights, kl, kl_bkg=kl_bkg)
 
         # save the fpr and tpr in a npz file
         os.makedirs(f"{plot_dir_bkg}/roc_curves", exist_ok=True)
