@@ -70,6 +70,9 @@ class TrainingMetrics(ModelTask):
         command = "python3 {script} -d {dir}".format(
             script=self.cfg.training_metrics_script, dir=version_dir
         )
+        label = naming.options_label(self.options_path)
+        if label and not {"-l", "--labels"} & set(shlex.split(self.metrics_args or "")):
+            command += " -l {}".format(shlex.quote(label))
         if self.metrics_args:
             command += " " + self.metrics_args
 
@@ -248,6 +251,14 @@ class PlotTask(ModelTask):
                 return missing
         if not self.needs_resonances:
             return None
+        # a model trained with no assignment loss has resonances in its event
+        # file but never learnt the pairing: its predicted indices are noise
+        # (SPANet's default scale is 1)
+        options = naming.load_options(self.options_path)
+        if float(options.get("assignment_loss_scale", 1.0)) == 0:
+            return "{} trains with assignment_loss_scale 0, so the model does not pair the jets".format(
+                os.path.basename(self.options_path)
+            )
         return self.event_info.unsupported(self.configured_arguments)
 
     @property

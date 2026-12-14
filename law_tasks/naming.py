@@ -23,6 +23,24 @@ def model_key(options_file, suffix=""):
     return os.path.splitext(os.path.basename(options_file))[0] + (suffix or "")
 
 
+#: optional key of the options file holding the legend label of the model
+LABEL_KEY = "plot_label"
+
+
+def options_label(options_file):
+    """The ``plot_label`` entry of the options file, or ``None``.
+
+    When present it is the legend label of the model in every plot
+    (efficiencies, ROC curves, training metrics) instead of the one derived
+    from the options basename by :func:`derive_label`.
+    """
+    label = load_options(options_file).get(LABEL_KEY)
+    if label is None:
+        return None
+    label = str(label).strip()
+    return label or None
+
+
 def training_file(options_file):
     """The ``training_file`` entry of the options file, with variables expanded."""
     options = load_options(options_file)

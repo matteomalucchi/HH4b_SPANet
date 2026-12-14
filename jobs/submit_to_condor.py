@@ -97,6 +97,7 @@ def build_submission(
     checkpoint=None,
     ngpu=None,
     ncpu=None,
+    memory=None,
     good_gpus=False,
     extra_args="",
     output_dir=None,
@@ -116,6 +117,7 @@ def build_submission(
 
     ngpu = cfg["ngpu"] if ngpu is None else ngpu
     ncpu = cfg["ncpu"] if ncpu is None else ncpu
+    memory = cfg.get("memory") if memory is None else memory
     output_dir = output_dir or basedir
 
     print("Training output directory: {}/{}".format(output_dir, log_dir))
@@ -170,6 +172,9 @@ def build_submission(
 
     sub["request_cpus"] = str(ncpu)
     sub["request_gpus"] = str(ngpu)
+    # memory in MB, optional: if not set the default of the slot is used
+    if memory:
+        sub["request_memory"] = str(memory)
 
     if good_gpus:
         sub["requirements"] = (
@@ -244,6 +249,7 @@ def parse_args():
     parser.add_argument("--interactive", action="store_true")
     parser.add_argument("--ngpu", type=int, default=None)
     parser.add_argument("--ncpu", type=int, default=None)
+    parser.add_argument("--memory", type=int, default=None, help="Requested memory in MB")
     parser.add_argument("--good-gpus", action="store_true")
     parser.add_argument("--seed", type=int, default=None, help="Random seed")
     parser.add_argument("--outputdir", type=str, default=None, help="Output directory")
@@ -271,6 +277,7 @@ def main():
         checkpoint=args.checkpoint,
         ngpu=args.ngpu,
         ncpu=args.ncpu,
+        memory=args.memory,
         good_gpus=args.good_gpus,
         extra_args=args.args,
         output_dir=args.outputdir,

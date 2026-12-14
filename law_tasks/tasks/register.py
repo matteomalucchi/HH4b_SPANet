@@ -22,7 +22,8 @@ class RegisterModel(ModelTask):
 
     label = luigi.Parameter(
         default="",
-        description="legend label; default: derived from the options basename",
+        description="legend label; default: the 'plot_label' entry of the "
+        "options file, else derived from the options basename",
     )
     color = luigi.Parameter(
         default="",
@@ -176,11 +177,18 @@ class RegisterModel(ModelTask):
         )
         color = self._pick_color(modules)
 
+        # --label wins, then the 'plot_label' of the options file, then the
+        # label derived from the options basename
         label = self.label
-        if not label and self.eval_key:
-            # keep the legend unambiguous when a model is evaluated on
-            # several samples
-            label = "{} - {}".format(naming.derive_label(self.model_key), self.eval_key)
+        if not label:
+            base_label = naming.options_label(self.options_path)
+            if self.eval_key:
+                # keep the legend unambiguous when a model is evaluated on
+                # several samples
+                base_label = "{} - {}".format(
+                    base_label or naming.derive_label(self.model_key), self.eval_key
+                )
+            label = base_label or ""
 
         model_keys, true_keys = self.derived_keys()
         model_keys.update(json.loads(self.extra_spanet_keys or "{}"))
