@@ -67,6 +67,8 @@ DEFAULT_EFFICIENCY_PLOTS = {
 
 #: ROC plots produced by ``hh4b.RocPlots``: name -> extra arguments
 DEFAULT_ROC_PLOTS = {
+    # no selection at all: what every classifying model can be plotted in
+    "inclusive": "-r inclusive -klb 1 all -s 0.8",
     "vbf_no_kin_cuts": "-r vbf_no_kin_cuts -klb 1 all -s 0.8",
     "vbf_presel": "-r vbf_presel -klb 1 all -s 0.8",
     # the same, inside the RHH signal region of the two Higgs masses

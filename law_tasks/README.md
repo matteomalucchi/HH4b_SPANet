@@ -590,6 +590,7 @@ HiggsEff_ZZ_inclusive:    -c 2 -r inclusive -k --histo-mass      # ZZ events
 HiggsEff_ZH_inclusive:    -c 3 -r inclusive -k --histo-mass      # ZH events
 
 [roc_plots]
+inclusive:                     -r inclusive -klb 1 all -s 0.8
 vbf_no_kin_cuts:               -r vbf_no_kin_cuts -klb 1 all -s 0.8
 vbf_presel:                    -r vbf_presel -klb 1 all -s 0.8
 signal_region_vbf_no_kin_cuts: -r signal_region_vbf_no_kin_cuts -klb 1 all -s 0.8
