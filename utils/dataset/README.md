@@ -55,6 +55,8 @@ At the end, for each jet collection group, a table is printed with the number of
 | `-tf`, `--train-frac` | `0.8` | Fraction of events used for training |
 | `-ns`, `--no-shuffle` | off | Disable random shuffling of events |
 | `--novars` | off | Expect the old save format without variations (no `nominal` key) |
+| `-ds`, `--downsample` | *(none)* | `<class label>:<value>` pairs downsampling a class, see [Downsampling a class](#downsampling-a-class) |
+| `--downsample-keep-weights` | off | With `--downsample`, do not scale up the weights of the kept events |
 | `--downscale_training` | off | Downscale the training fraction of the background by 33398/1629245 (mixed vs. 2b). Ignored when no class labels are given |
 
 Weights are written **as they come out of coffea** unless one of these is
@@ -71,6 +73,46 @@ given:
 | `-acwf`, `--all-cat-weight-filter` | off | The same, in every category |
 | `--weight-threshold` | *(dynamic)* | Fixed absolute threshold for the two filters above |
 | `--weight-threshold-factor` | `10.0` | Factor on `median(\|w\|)` used as the dynamic threshold; ignored with `--weight-threshold` |
+
+## Downsampling a class
+
+`-ds <class label>:<value>` keeps only part of the events of a class, given
+either as a percentage or as a total number of events:
+
+```bash
+-ds DATA:10%          # keep 10% of the DATA events
+-ds DATA:500000       # keep 500000 DATA events in total (train + test)
+-ds DATA:10% GluGlu:200000   # several classes at once
+```
+
+When the class is made of several datasets, the events kept are split among
+them **proportionally to the number of events of each dataset** (largest
+remainder, so the total is exactly the one asked), and are then chosen at
+random inside every dataset.  Every event of the class has the same
+probability to be kept, so the relative contribution of the datasets, and
+hence the distributions of the class, are not biased.
+
+- The counts are the events that would be written anyway, i.e. after the
+  high-weight filter (`-rw`/`-acwf`, and `-nwt zero` together with it).
+- The same events are kept for every jet collection group (fixed seed), and
+  the train/test split is then done on them as usual (`--train-frac`).
+- The weights of the kept events are multiplied by
+  `(events before) / (events kept)` of their dataset, so that the sum of
+  weights of every dataset (and class) is unchanged; `--downsample-keep-weights`
+  disables this.
+- Asking for more events than the class has keeps all of them, with a warning.
+
+With the law tasks, set it in the dataset YAML (or with `--downsample` on the
+command line of `law run hh4b.Dataset`):
+
+```yaml
+downsample:
+  DATA: 10%
+  GluGlu: 200000
+# downsample_keep_weights: true
+```
+
+or as a list, `downsample: [DATA:10%, GluGlu:200000]`.
 
 ## Resonances
 

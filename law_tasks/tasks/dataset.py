@@ -100,6 +100,18 @@ class DatasetTask(BaseTask):
         "events where all of its variables are the pad value; default: the "
         "value of the dataset configuration, off without it",
     )
+    downsample = luigi.Parameter(
+        default="",
+        description="classes to downsample, '<class label>:<percentage>%' or "
+        "'<class label>:<number of events>' separated by spaces (e.g. "
+        "'DATA:10%'); the events kept are split among the datasets of the class "
+        "proportionally to their size",
+    )
+    downsample_keep_weights = luigi.BoolParameter(
+        default=False,
+        description="with downsample, do not scale up the weights of the kept "
+        "events; default: the value of the dataset configuration, off without it",
+    )
     convert_args = luigi.Parameter(
         default="",
         description="additional arguments forwarded to coffea_to_h5_direct.py",

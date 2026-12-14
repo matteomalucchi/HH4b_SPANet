@@ -135,7 +135,11 @@ directory), `scratch_dir` (see below), `output_prefix`, `regions`, `class_labels
 `global_regroup_dict` group moving single global variables to a group of their
 own, see `--global-regroup` in `utils/dataset/README.md`), `global_mask` (`true` writes
 a `MASK` for every global collection, see `--global-mask` in
-`utils/dataset/README.md`), `convert_args` (anything
+`utils/dataset/README.md`), `downsample` (classes to downsample, e.g.
+`downsample: {DATA: 10%, GluGlu: 200000}`, a percentage or a total number of
+events per class, see [Downsampling a class](../utils/dataset/README.md#downsampling-a-class)),
+`downsample_keep_weights` (`true` does not scale up the weights of the kept
+events), `convert_args` (anything
 else for the converter, e.g. the weight normalization, see below) and
 `remote_dir`.
 

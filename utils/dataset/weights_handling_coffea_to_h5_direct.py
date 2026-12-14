@@ -24,6 +24,20 @@ def compute_weight_mask(w, region, args):
     return np.abs(w) < threshold, True, threshold
 
 
+def compute_written_mask(w, region, args):
+    """(N,) bool mask of the events that are written to the h5 (train or test),
+    before any downsampling: the same selection that process_weights returns and
+    the main writing loop applies (high-weight filter and, only together with it,
+    the removal of the negative weights with --neg-weight-treatment zero).
+    """
+    weight_mask, apply_filter, _ = compute_weight_mask(w, region, args)
+    if not apply_filter:
+        return np.ones(len(w), dtype=bool)
+    if args.neg_weight_treatment == "zero":
+        weight_mask = weight_mask & (w > 0)
+    return weight_mask
+
+
 def compute_sample_weight_sums(cols, regions, class_labels, weight_name, args, dataset_to_class_index_fn):
     """Pre-pass over all datasets to compute sum(|weight|) per individual (skey, dataset)
     sample, after applying the same high-weight filtering that will be used when actually
