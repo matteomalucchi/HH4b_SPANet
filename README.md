@@ -250,6 +250,8 @@ python3 jobs/submit_jobs_seed.py -o <options_files/option_file.json> -c <jobs/co
 python3 jobs/submit_jobs_seed.py -o options_files/HH4b/vbf_ggf/hh4b_pairing_vbf_ggf_pairing_classification.json -c jobs/config/training_1gpu_8h.yaml -s 100:100  -out /eos/user/m/mmalucch/spanet_infos/spanet_outputs/
 ```
 
+The resources of the job are defined in the config file in `jobs/config/`: `job_flavour`, `ngpu`, `ncpu` and, optionally, `memory` (in MB, passed as `request_memory`; if not set the default of the slot is used). For multi-GPU trainings (e.g. `jobs/config/training_4gpu_1w.yaml`) note that SPANet uses DDP: each GPU runs its own process which loads the full dataset and its own `num_dataloader_workers`, so the memory and CPUs have to scale with the number of GPUs, and `batch_size` is per GPU.
+
 ### Tune the model on HTCondor
 
 > [!IMPORTANT]

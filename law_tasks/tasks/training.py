@@ -45,6 +45,25 @@ class Training(ModelTask):
         default="jobs/config/training_1gpu_1d.yaml",
         description="condor job configuration; default: jobs/config/training_1gpu_1d.yaml",
     )
+    ngpu = luigi.IntParameter(
+        default=0,
+        significant=False,
+        description="number of GPUs requested to condor, overriding the one of "
+        "--job-config; default: 0, i.e. the one of --job-config",
+    )
+    ncpu = luigi.IntParameter(
+        default=0,
+        significant=False,
+        description="number of CPUs requested to condor, overriding the one of "
+        "--job-config; default: 0, i.e. the one of --job-config",
+    )
+    memory = luigi.IntParameter(
+        default=0,
+        significant=False,
+        description="memory in MB requested to condor, overriding the one of "
+        "--job-config; default: 0, i.e. the one of --job-config, or the "
+        "default of the slot when it has none",
+    )
     checkpoint = luigi.Parameter(
         default="",
         description="checkpoint to restore weights and optimizer state from; "
@@ -207,6 +226,9 @@ class Training(ModelTask):
             log_dir=self.log_dir_rel,
             seed=self.seed,
             checkpoint=self.checkpoint or None,
+            ngpu=self.ngpu or None,
+            ncpu=self.ncpu or None,
+            memory=self.memory or None,
             extra_args=self.train_args,
             output_dir=self.submit_base,
             basedir=self.cfg.repo_dir,

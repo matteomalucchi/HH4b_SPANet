@@ -1270,6 +1270,17 @@ training jobs; see [The bind mounts](#the-bind-mounts).
 * `--job-config jobs/config/training_1gpu_3d.yaml` selects the condor
   configuration, `--train-args "..."` forwards arguments to `spanet.train` and
   `--checkpoint <file>` resumes from a checkpoint.
+* `--ngpu`, `--ncpu` and `--memory` (in MB) override the resources of
+  `--job-config` for this submission; they do not change the identity of the
+  training.  Remember that `batch_size` in the options file is per GPU.
+* These are parameters of `hh4b.Training`: from `hh4b.Performance` (or any
+  task above the training) give them with the task prefix, e.g.
+
+  ```bash
+  law run hh4b.Performance --options-file <options.json> \
+      --hh4b.Training-job-config jobs/config/training_4gpu_1w.yaml \
+      --hh4b.Training-memory 64000
+  ```
 * The task polls the queue every `--poll-interval` seconds (5 min) and gives up
   after `--max-wait-hours` (72).  Because a training takes hours, run law
   inside `tmux`/`screen`, or submit with `--no-wait` and rerun the pipeline

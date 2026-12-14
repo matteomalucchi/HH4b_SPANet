@@ -1,0 +1,6 @@
+model: training
+job_flavour: nextweek
+ngpu: 2
+ncpu: 12
+# requested memory in MB (optional, default of the slot if not set)
+memory: 32000
