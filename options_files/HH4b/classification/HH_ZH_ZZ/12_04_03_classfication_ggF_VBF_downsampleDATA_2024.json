@@ -30,7 +30,7 @@
     "skip_connections": true,
     "initial_embedding_skip_connections": true,
     "event_info_file": "${SPANET_MAIN_DIR}/HH4b_SPANet/event_files/HH4b/classification/HH_ZH_ZZ/ggF_VBF_DATA_classification_JetHiggs_JetVBF.yaml",
-    "training_file": "/eos/user/m/mmalucch/spanet_infos/spanet_inputs/vbf/12_04_02_out_ggf_vbf_DATA_SvB_2024_parking_presel_ptreg/ggF_VBF_downsampleDATA_logmedian_JetGoodVBFMergedProvVBFPadded_JetGoodProvHiggsPadded_train.h5    ",
+    "training_file": "/eos/user/m/mmalucch/spanet_infos/spanet_inputs/vbf/12_04_02_out_ggf_vbf_DATA_SvB_2024_parking_presel_ptreg/ggF_VBF_downsampleDATA_logmedian_JetGoodVBFMergedProvVBFPadded_JetGoodProvHiggsPadded_train.h5",
 
     "normalize_features": true,
     "limit_to_num_jets": 0,
@@ -71,5 +71,5 @@
     "epochs": 200,
     "num_gpu": 1,
     "verbose_output": true,
-    "plot_label": "12_04_02 - ggF vs VBF vs Bkg - 2024"
+    "plot_label": "12_04_03 - ggF vs VBF vs Downsample Bkg - 2024"
 }
