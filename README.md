@@ -104,6 +104,8 @@ python utils/dataset/coffea_to_h5_direct.py --input output_all.coffea --output s
 python utils/dataset/coffea_to_h5_direct.py --input output_all.coffea --output spanet_training_input.h5  --regions 2b_signal_region_postW 4b_signal_region --class-labels DATA GluGlu --jets JetGoodFromHiggsOrdered --max-jets 5
 ```
 
+The class labels are saved in the `class_labels` attribute of the h5 files (`h5py.File(path).attrs["class_labels"]`): the label at position `i` is the process of class `i` in `CLASSIFICATIONS/EVENT/class`.
+
 > [!IMPORTANT]
 > When creating on a file for training where pT of the jets is flattened, remember to also create the corresponding file where pT is not flattened to later evaluate the model!
 
@@ -649,6 +651,13 @@ python3 utils/roccurves/ROC_plots.py -pd <plot_dir> -conf  utils/roccurves/roc_c
 # and INPUTS/HiggsSubLeading, and leaves out the models whose files lack them
 python3 utils/roccurves/ROC_plots.py -pd <plot_dir> -conf  utils/roccurves/roc_configuration_vbfggf.py -r signal_region_vbf_no_kin_cuts
 python3 utils/roccurves/ROC_plots.py -pd <plot_dir> -conf  utils/roccurves/roc_configuration_vbfggf.py -r signal_region_vbf_presel
+```
+
+The classes are named, in the legends and in the names of the output directories and files, after the class labels:
+from `--class-labels` (`-cl`) if given, which overrides everything for every model; else from the `class_labels` list of the model entry of the configuration; else from the `class_labels` attribute of the h5 files written by `coffea_to_h5_direct.py`; else they are called `class 0`, `class 1`, ...
+
+```bash
+python3 utils/roccurves/ROC_plots.py -pd <plot_dir> -conf <configuration> -cl GluGlu VBF QCD
 ```
 
 Regions can be combined by joining them with `_`: `signal_region_vbf_presel`

@@ -66,6 +66,9 @@ MIN_NUM_JETS = 4
 MC_ONLY_COLUMN_PATTERNS = ["PtFlatten", "random_pt_weights"]
 # Columns that only exist for data: not saved as inputs when there is MC as well
 DATA_ONLY_COLUMN_PATTERNS = ["morphing_weight"]
+# Attribute of the h5 file holding the class labels: the label at position i
+# is the process of class i in CLASSIFICATIONS/EVENT/class
+CLASS_LABELS_ATTR = "class_labels"
 
 # -----------------------------------------------------------------------------
 # CLI
@@ -858,6 +861,12 @@ def coffea_to_h5(
 
             tr_in, tr_w, tr_c, tr_t = mk(ftr)
             te_in, te_w, te_c, te_t = mk(fte)
+
+            # name of every class index of CLASSIFICATIONS/EVENT/class: the
+            # class label at position i is the process of class i
+            if save_classification:
+                for f in (ftr, fte):
+                    f.attrs[CLASS_LABELS_ATTR] = [str(lbl) for lbl in class_labels]
 
             sample_keys = list(cols.keys())
             for i, skey in enumerate(sample_keys):
