@@ -99,7 +99,10 @@ p.add_argument(
     "--class-labels",
     nargs="*",
     default=["DATA", "GluGlu"],
-    help="Class labels to use for classification. When reading from parquet, only the "
+    help="Class labels to use for classification. A dataset belongs to the first class "
+    "label contained in its name (case-insensitive); a label with '*' is a pattern, "
+    "'*' standing for any characters, e.g. 'GluGlu*2024' for the 2024 GluGlu datasets "
+    "only. When reading from parquet, only the "
     "datasets matching one of the class labels are loaded. If passed with no values "
     "(`-cl`), all the datasets are saved without the CLASSIFICATIONS group and exactly "
     "one region has to be given with --regions.",
@@ -271,15 +274,6 @@ p.add_argument(
     action="store_true",
     help="With --downsample, do not scale up the weights of the kept events.",
     default=False,
-)
-p.add_argument(
-    "-y",
-    "--years",
-    nargs="+",
-    default=[],
-    help="Keep only the datasets of these years: the dataset name has to hold the "
-    "year as a '_'-separated token, e.g. 'GluGlutoHHto4B_kl-1p00_kt-1p00_c2-0p00_2024' "
-    "or 'DATA_ParkingHH_2024_EraC'. Default: every year.",
 )
 p.add_argument(
     "--downscale_training",
@@ -461,34 +455,36 @@ def is_data_dataset(dataset_key):
     return "DATA" in dataset_key
 
 
-def dataset_in_years(dataset_key, years):
-    """True if the dataset belongs to one of `years` (always True if no years):
-    the year is a '_'-separated token of the dataset name."""
-    if not years:
-        return True
-    tokens = str(dataset_key).split("_")
-    return any(str(year) in tokens for year in years)
-
-
 def is_mc_only_column(name):
     return any(pattern in name for pattern in MC_ONLY_COLUMN_PATTERNS)
+
+
+def class_label_matches(label, dataset_key):
+    """True if the dataset key matches the class label, case-insensitive.
+
+    A label without `*` matches when it is contained in the key (e.g. 'GluGlu').
+    A label with `*` is a pattern in which `*` stands for any characters, searched
+    in the key: 'GluGlu*2024' matches 'GluGlutoHHto4B_kl-1p00_kt-1p00_c2-0p00_2024'
+    and not the same sample of 2025, 'DATA*2024*EraI' only the 2024 era I data."""
+    if "*" not in label:
+        return label.lower() in dataset_key.lower()
+    pattern = ".*".join(re.escape(part) for part in label.split("*"))
+    return re.search(pattern, dataset_key, flags=re.IGNORECASE) is not None
 
 
 def dataset_matches_class_labels(dataset_key, class_labels):
     """True if the dataset key matches any class label (always True if no class labels)."""
     if not class_labels:
         return True
-    key = dataset_key.lower()
-    return any(lbl.lower() in key for lbl in class_labels)
+    return any(class_label_matches(lbl, dataset_key) for lbl in class_labels)
 
 
 def dataset_to_class_index(dataset_key, class_labels):
     # without class labels every dataset belongs to the same (single) class
     if not class_labels:
         return 0
-    key = dataset_key.lower()
     for idx, lbl in enumerate(class_labels):
-        if lbl.lower() in key:
+        if class_label_matches(lbl, dataset_key):
             return idx
     raise ValueError(f"Dataset key '{dataset_key}' does not match any class label")
 
@@ -727,21 +723,31 @@ def coffea_to_h5(
     cols = accumulator[columns_key]
     sum_genweights = accumulator["sum_genweights"]
 
-    if cols == {}:
+    if cols != {}:
+        # key the columns by dataset, as the ones read from parquet, so that the
+        # class labels are matched against the dataset names (which hold the
+        # year, e.g. 'GluGlu*2024'), and keep only the datasets matching them
+        cols = {
+            dataset: {dataset: dataset_cols}
+            for sample_cols in cols.values()
+            for dataset, dataset_cols in sample_cols.items()
+            if dataset_matches_class_labels(dataset, class_labels)
+        }
+        if not cols:
+            raise ValueError(
+                f"No dataset in the coffea file matches the class labels {class_labels}"
+            )
+    else:
         rootdir = get_parquet_save_directory(coffea_path)
         print("Empty columns, trying to read from parquet files from:", rootdir)
         datasets, categories = get_datasets_and_categories(accumulator)
         # load only the datasets matching the class labels
         datasets = {
-            d
-            for d in datasets
-            if dataset_matches_class_labels(d, class_labels)
-            and dataset_in_years(d, args.years)
+            d for d in datasets if dataset_matches_class_labels(d, class_labels)
         }
         if not datasets:
             raise ValueError(
                 f"No dataset in the coffea file matches the class labels {class_labels}"
-                + (f" and the years {args.years}" if args.years else "")
             )
         print("Loading only datasets:", sorted(datasets))
         print("Loading only categories:", sorted(categories))
@@ -751,22 +757,6 @@ def coffea_to_h5(
             raise ValueError(
                 f"No parquet files found in {rootdir} for the datasets: {sorted(datasets - set(cols))}"
             )
-
-    if args.years:
-        # keep only the datasets of the requested years
-        filtered = {}
-        for skey, datasets_cols in cols.items():
-            kept = {
-                dataset: dcols
-                for dataset, dcols in datasets_cols.items()
-                if dataset_in_years(dataset, args.years)
-            }
-            if kept:
-                filtered[skey] = kept
-        cols = filtered
-        if not cols:
-            raise ValueError(f"No dataset of the years {args.years} in {coffea_path}")
-        print("Keeping only the datasets of the years", args.years)
 
     has_data = any(is_data_dataset(skey) for skey in cols)
     has_mc = any(not is_data_dataset(skey) for skey in cols)

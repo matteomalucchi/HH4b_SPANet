@@ -43,7 +43,7 @@ At the end, for each jet collection group, a table is printed with the number of
 | `-i`, `--input` | *(required)* | Input `.coffea` file path |
 | `-o`, `--output` | *(required)* | Output HDF5 path prefix (e.g. `path/to/file/prefix_`) |
 | `-r`, `--regions` | `2b_signal_region_postW 4b_signal_region` | Regions to use, one per class label (positional correspondence) |
-| `-cl`, `--class-labels` | `DATA GluGlu` | Class labels for classification, one per region. When reading from parquet, only the datasets matching one of the class labels are loaded. If passed with no values (`-cl`), all datasets are saved without the `CLASSIFICATIONS` group and exactly one region must be given with `-r` (error otherwise) |
+| `-cl`, `--class-labels` | `DATA GluGlu` | Class labels for classification, one per region. A dataset belongs to the first label contained in its name (case-insensitive); a label with `*` is a pattern, `*` standing for any characters, e.g. `GluGlu*2024` (only the 2024 GluGlu datasets) or `DATA*2024*EraI`. When reading from parquet, only the datasets matching one of the class labels are loaded. If passed with no values (`-cl`), all datasets are saved without the `CLASSIFICATIONS` group and exactly one region must be given with `-r` (error otherwise) |
 | `-j`, `--jets` | `JetTotalSPANetPtFlattenPadded JetTotalSPANetPadded` | Jet collections to process (see [Collection configuration](#collection-configuration)) |
 | `-g`, `--global-vars` | `all` | Global (event-level) variables to save, or `all` (see [Global variables](#global-variables)) |
 | `-jg`, `--jet-like-global-vars` | *(none)* | Jet-like collections unpacked into 1-D global variables (`Jet_1`, `Jet_2`, …), or the name of a `jet_like_global_collections_dict` group |

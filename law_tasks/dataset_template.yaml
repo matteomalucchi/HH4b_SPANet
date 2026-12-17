@@ -18,8 +18,8 @@
 output_prefix: My_Study_              # the -o argument of the converter
 regions: [region_of_GluGlu, region_of_VBF]   # one per class label
 class_labels: [GluGlu, VBF]           # converter default: [DATA, GluGlu]
-# years: [2024]                      # only the datasets of these years (the
-#                                     # year is a '_' token of the dataset name)
+#                                     # a label with '*' is a pattern on the
+#                                     # dataset name, e.g. GluGlu*2024
 # coffea_file: output_all.coffea      # name of the coffea file in this directory
 # coffea_dir: /work/me/out_hh4b/VBF/out_my_study   # default: this directory
 # max_jets: [5, 5]                    # one per jet collection

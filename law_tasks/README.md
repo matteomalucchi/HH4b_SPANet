@@ -130,8 +130,7 @@ they are when they start with a `/`.  A relative one is still resolved against
 happens without it.
 
 Fields: `coffea_dir`, `coffea_file`, `output_dir` (default: the coffea
-directory), `scratch_dir` (see below), `output_prefix`, `regions`, `class_labels`, `years` (only the datasets of these
-years, e.g. `years: [2024]` for a coffea file holding several years), `jets`, `global_vars`,
+directory), `scratch_dir` (see below), `output_prefix`, `regions`, `class_labels`, `jets`, `global_vars`,
 `jet_like_global_vars`, `max_jets`, `resonances`, `global_regroup` (a
 `global_regroup_dict` group moving single global variables to a group of their
 own, see `--global-regroup` in `utils/dataset/README.md`), `global_mask` (`true` writes
