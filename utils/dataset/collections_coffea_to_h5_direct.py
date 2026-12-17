@@ -91,6 +91,10 @@ jet_collections_dict = {
             },
         },
     ],
+    # JET_GOOD_COLLECTIONS_X_PAIRING and JET_COLLECTIONS_SEPARATE_HIGGS_VBF in one
+    # conversion: 5 JetGood jets for the Higgs/Z pairing, the 4 Higgs candidates and
+    # the VBF candidates for the Higgs/Z + VBF pairing (filled below the dict)
+    "JET_COLLECTIONS_X_PAIRING_AND_SEPARATE_HIGGS_VBF": [],
     "JET_COLLECTIONS_SEPARATE_HIGGS_VBF_MERGED_COLL": [
         {
             "JetTotalSPANetSeparateProvHiggsVBFPtFlattenPadded": {
@@ -253,6 +257,11 @@ jet_collections_dict = {
         }
     ]
 }
+
+jet_collections_dict["JET_COLLECTIONS_X_PAIRING_AND_SEPARATE_HIGGS_VBF"] = (
+    jet_collections_dict["JET_GOOD_COLLECTIONS_X_PAIRING"]
+    + jet_collections_dict["JET_COLLECTIONS_SEPARATE_HIGGS_VBF"]
+)
 
 jet_like_global_collections_dict = {
     "JET_LIKE_GLOBAL_HIGGS_ORDERED": [

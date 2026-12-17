@@ -26,6 +26,7 @@ FIELDS = {
     "output_prefix": "",
     "regions": [],
     "class_labels": [],
+    "years": [],
     "jets": [],
     "global_vars": [],
     "jet_like_global_vars": [],
@@ -54,6 +55,7 @@ MC_ONLY_COLUMN_PATTERNS = ["PtFlatten", "random_pt_weights"]
 LIST_FIELDS = [
     "regions",
     "class_labels",
+    "years",
     "jets",
     "global_vars",
     "jet_like_global_vars",
@@ -408,6 +410,7 @@ class Dataset(object):
         for flag, values in (
             ("--regions", self.regions),
             ("--class-labels", self.class_labels),
+            ("--years", self.years),
             ("-j", self.jets),
             ("-g", self.global_vars),
             ("-jg", self.jet_like_global_vars),

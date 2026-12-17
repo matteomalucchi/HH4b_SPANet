@@ -273,6 +273,15 @@ p.add_argument(
     default=False,
 )
 p.add_argument(
+    "-y",
+    "--years",
+    nargs="+",
+    default=[],
+    help="Keep only the datasets of these years: the dataset name has to hold the "
+    "year as a '_'-separated token, e.g. 'GluGlutoHHto4B_kl-1p00_kt-1p00_c2-0p00_2024' "
+    "or 'DATA_ParkingHH_2024_EraC'. Default: every year.",
+)
+p.add_argument(
     "--downscale_training",
     action="store_true",
     help="Downscale the training fraction of the background by a factor 33398/1629245 (mixed vs. 2b)",
@@ -450,6 +459,15 @@ def infer_collection_and_var(name):
 
 def is_data_dataset(dataset_key):
     return "DATA" in dataset_key
+
+
+def dataset_in_years(dataset_key, years):
+    """True if the dataset belongs to one of `years` (always True if no years):
+    the year is a '_'-separated token of the dataset name."""
+    if not years:
+        return True
+    tokens = str(dataset_key).split("_")
+    return any(str(year) in tokens for year in years)
 
 
 def is_mc_only_column(name):
@@ -715,11 +733,15 @@ def coffea_to_h5(
         datasets, categories = get_datasets_and_categories(accumulator)
         # load only the datasets matching the class labels
         datasets = {
-            d for d in datasets if dataset_matches_class_labels(d, class_labels)
+            d
+            for d in datasets
+            if dataset_matches_class_labels(d, class_labels)
+            and dataset_in_years(d, args.years)
         }
         if not datasets:
             raise ValueError(
                 f"No dataset in the coffea file matches the class labels {class_labels}"
+                + (f" and the years {args.years}" if args.years else "")
             )
         print("Loading only datasets:", sorted(datasets))
         print("Loading only categories:", sorted(categories))
@@ -729,6 +751,22 @@ def coffea_to_h5(
             raise ValueError(
                 f"No parquet files found in {rootdir} for the datasets: {sorted(datasets - set(cols))}"
             )
+
+    if args.years:
+        # keep only the datasets of the requested years
+        filtered = {}
+        for skey, datasets_cols in cols.items():
+            kept = {
+                dataset: dcols
+                for dataset, dcols in datasets_cols.items()
+                if dataset_in_years(dataset, args.years)
+            }
+            if kept:
+                filtered[skey] = kept
+        cols = filtered
+        if not cols:
+            raise ValueError(f"No dataset of the years {args.years} in {coffea_path}")
+        print("Keeping only the datasets of the years", args.years)
 
     has_data = any(is_data_dataset(skey) for skey in cols)
     has_mc = any(not is_data_dataset(skey) for skey in cols)
