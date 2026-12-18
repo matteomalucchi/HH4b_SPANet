@@ -3,6 +3,7 @@
 import argparse
 import logging
 import os
+import re
 import sys
 
 import h5py
@@ -36,6 +37,10 @@ MISSING_SAMPLES_EXIT = 3
 CMS_COLORS = [cycle["color"] for cycle in hep.style.CMS["axes.prop_cycle"]]
 BKG_COLOR = CMS_COLORS[0]
 SIG_COLOR = CMS_COLORS[1]
+
+#: attribute of the h5 file written by coffea_to_h5_direct.py holding the class
+#: labels: the label at position i is the process of class i
+CLASS_LABELS_ATTR = "class_labels"
 
 #: if True, the signal efficiency and background rejection of the score cut are
 #: computed wrt the number of events before the region mask (events outside the
@@ -96,6 +101,16 @@ parser.add_argument(
     nargs="+",
     default=["all", "1"],
     help="Signal kl values to plot. Use 'all' for the inclusive plot, numbers for specific kl values, or 'full' to plot every available kl (default: all 1).",
+)
+parser.add_argument(
+    "-cl",
+    "--class-labels",
+    nargs="+",
+    default=None,
+    help="Labels of the classes, the label at position i being the name of class i. "
+    "They override, for every model, the 'class_labels' of the model entry of the "
+    "configuration and the class labels saved in the h5 files. Without any of them "
+    "the classes are called 'class 0', 'class 1', ...",
 )
 args = parser.parse_args()
 
@@ -382,6 +397,11 @@ def signal_background_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"):
         true_class = sub_dict["true_class"]
         weights = sub_dict["weights"]
         label = sub_dict["label"]
+        # names of the signal (true class 1) and background (true class 0) in
+        # the legend: a binary model has the class labels of its classes 1 and
+        # 0, a pair of classes of a multiclass model the labels of the pair
+        sig_label = sub_dict.get("sig_label", class_label(sub_dict, 1))
+        bkg_label = sub_dict.get("bkg_label", class_label(sub_dict, 0))
 
         mask_background = true_class == 0
 
@@ -484,7 +504,7 @@ def signal_background_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"):
         hist_sig.fill(spanet_class[~mask_background], weight=weights_sig) # / (weights_sig.sum() * hist_sig.axes[0].widths[0]) if weights_sig is not None else None)
 
         series = {
-            f"Background": {
+            f"Background ({bkg_label})": {
                 "data": hist_bkg,
                 "style": {
                     "histtype": "step",
@@ -493,7 +513,7 @@ def signal_background_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"):
                     "color": BKG_COLOR,
                 },
             },
-            f"Signal": {
+            f"Signal ({sig_label})": {
                 "data": hist_sig,
                 "style": {
                     "histtype": "step",
@@ -596,11 +616,29 @@ def signal_background_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"):
             )
 
 
-def class_name(sub_dict, index):
-    """Name of class ``index``: the optional ``class_names`` list of the model
-    entry of the configuration, else ``Class <index>``."""
-    names = sub_dict.get("class_names") or []
-    return str(names[index]) if index < len(names) else f"Class {index}"
+def read_class_labels(*h5files):
+    """Class labels saved by coffea_to_h5_direct.py in the first of the h5
+    files that has them, as a list of str; None if no file has them."""
+    for h5file in h5files:
+        labels = h5file.attrs.get(CLASS_LABELS_ATTR)
+        if labels is not None:
+            return [
+                lbl.decode() if isinstance(lbl, bytes) else str(lbl)
+                for lbl in np.atleast_1d(labels)
+            ]
+    return None
+
+
+def class_label(sub_dict, index):
+    """Label of class ``index``: from the ``class_labels`` list of the model
+    (see ``main``), else ``class <index>``."""
+    labels = sub_dict.get("class_labels") or []
+    return str(labels[index]) if index < len(labels) else f"class {index}"
+
+
+def label_tag(label):
+    """``label`` usable in a file or directory name."""
+    return re.sub(r"[^A-Za-z0-9.+-]+", "_", str(label)).strip("_")
 
 
 def multiclass_pair_entry(sub_dict, sig, bkg):
@@ -632,7 +670,9 @@ def multiclass_pair_entry(sub_dict, sig, bkg):
             "weights": pre["weights"][sel_pre],
             "kls": pre["kls"][sel_pre],
         },
-        "label": f"{sub_dict['label']} - {class_name(sub_dict, sig)} vs {class_name(sub_dict, bkg)}",
+        "label": f"{sub_dict['label']} - {class_label(sub_dict, sig)} vs {class_label(sub_dict, bkg)}",
+        "sig_label": class_label(sub_dict, sig),
+        "bkg_label": class_label(sub_dict, bkg),
     }
     return entry
 
@@ -651,7 +691,7 @@ def classification_heads_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"
         weights = sub_dict["weights"]
 
         for head in range(probs.shape[1]):
-            head_name = class_name(sub_dict, head)
+            head_label = class_label(sub_dict, head)
             series = {}
             for c in sub_dict["classes"]:
                 mask = true_class == c
@@ -659,10 +699,10 @@ def classification_heads_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"
                     continue
                 w = None if no_weights else weights[mask]
                 hist = Hist.new.Regular(
-                    50, 0, 1, name=f"{head_name} score", flow=False
+                    50, 0, 1, name=f"{head_label} score", flow=False
                 ).Weight()
                 hist.fill(probs[mask, head], weight=w)
-                series[class_name(sub_dict, c)] = {
+                series[class_label(sub_dict, c)] = {
                     "data": hist,
                     "style": {
                         "histtype": "step",
@@ -680,11 +720,11 @@ def classification_heads_hist(class_dict, plot_dir, no_weights, kl, kl_bkg="all"
                 (
                     HEPPlotter("CMS")
                     .set_output(
-                        f"{out_dir}/classification_head_{head}_{model_name}_sig_kl_{kl_tag}{'_log' if log else ''}"
+                        f"{out_dir}/classification_head_{label_tag(head_label)}_{model_name}_sig_kl_{kl_tag}{'_log' if log else ''}"
                     )
                     .set_data(series)
                     .set_labels(
-                        xlabel=f"{sub_dict['label']} - {head_name} score",
+                        xlabel=f"{sub_dict['label']} - {head_label} score",
                         ylabel="Normalized Counts",
                         xlabel_fontsize=16,
                         ylabel_fontsize=16,
@@ -798,6 +838,31 @@ def main():
             },
         } | model_dict
 
+        # class labels: from the command line, else from the model entry of
+        # the configuration, else from the h5 files, else class 0, 1, ...
+        if args.class_labels:
+            class_labels, source = list(args.class_labels), "the command line"
+        elif model_dict.get("class_labels"):
+            class_labels, source = list(model_dict["class_labels"]), "the configuration"
+        else:
+            class_labels = read_class_labels(truefile, spanetfile)
+            source = "the h5 files"
+        if class_labels:
+            logger.info(f"Model {model_name}: class labels {class_labels} from {source}")
+            n_classes = max(probs.shape[1], max(classes) + 1)
+            if len(class_labels) < n_classes:
+                logger.warning(
+                    f"Model {model_name}: {len(class_labels)} class labels for "
+                    f"{n_classes} classes, the classes without a label are called "
+                    "'class <index>'"
+                )
+        else:
+            logger.info(
+                f"Model {model_name}: no class labels found, the classes are called "
+                "'class 0', 'class 1', ..."
+            )
+        class_dict[model_name]["class_labels"] = class_labels or []
+
     if not class_dict:
         logger.error(
             f"{MISSING_SAMPLES_MESSAGE}: no model has the inputs the region "
@@ -893,7 +958,10 @@ def main():
                         entry = multiclass_pair_entry(sub_dict, sig, bkg)
                         if len(np.unique(entry["true_class"])) < 2:
                             continue
-                        pair_tag = f"sig_class_{sig}_vs_bkg_class_{bkg}"
+                        pair_tag = (
+                            f"sig_{label_tag(class_label(sub_dict, sig))}"
+                            f"_vs_bkg_{label_tag(class_label(sub_dict, bkg))}"
+                        )
                         pair_dicts.setdefault(pair_tag, {})[f"{model_name}_{pair_tag}"] = entry
             for pair_tag, pair_dict in pair_dicts.items():
                 plot_dir_pair = f"{plot_dir_bkg}/{pair_tag}"
